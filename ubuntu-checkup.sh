@@ -5,22 +5,40 @@
 set -u
 set -o pipefail
 
+# Cores são usadas apenas quando a saída vai para um terminal.
+if [[ -t 1 ]]; then
+    AZUL=$'\033[1;34m'
+    VERDE=$'\033[1;32m'
+    CINZA=$'\033[0;90m'
+    RESET=$'\033[0m'
+else
+    AZUL=''
+    VERDE=''
+    CINZA=''
+    RESET=''
+fi
+
+titulo_secao() {
+    printf '\n%s%s%s\n' "$AZUL" "$1" "$RESET"
+    printf '%s────────────────────────────────────────%s\n\n' "$CINZA" "$RESET"
+}
+
 # --- Funções de exibição ---
 
 mostrar_uso() {
-    echo "=== Uso de RAM, swap e disco ==="
+    titulo_secao "MEMÓRIA E ARMAZENAMENTO"
     if command -v free >/dev/null 2>&1; then
         free -h
     else
         echo "comando 'free' indisponível"
     fi
     echo
-    echo "=== Disco ==="
-        df -h / /home 2>/dev/null | awk '!visto[$1]++'
+    echo "Disco (raiz e /home, quando disponível):"
+    df -h / /home 2>/dev/null | awk '!visto[$1]++'
 }
 
 mostrar_processos() {
-    echo "=== 5 processos que mais usam memória ==="
+    titulo_secao "PROCESSOS COM MAIOR USO DE MEMÓRIA"
     if command -v ps >/dev/null 2>&1; then
         ps -eo pid,comm,%mem --sort=-%mem | head -n 6 
     else
@@ -31,7 +49,9 @@ mostrar_processos() {
 mostrar_liberavel() {
     local apt_cache lixeira tamanho
 
-    echo "=== Espaço potencialmente liberável (apenas cálculo) ==="
+    titulo_secao "ESPAÇO POTENCIALMENTE LIBERÁVEL"
+    echo "Estimativas apenas; nenhum arquivo será removido."
+    echo
 
     apt_cache="/var/cache/apt/archives"
     if [ -d "$apt_cache" ]; then
@@ -58,7 +78,9 @@ mostrar_liberavel() {
 }
 
 mostrar_comandos() {
-    echo "=== Comandos de limpeza sugeridos (copie e rode manualmente) ==="
+    titulo_secao "COMANDOS DE LIMPEZA SUGERIDOS"
+    echo "Revise e execute manualmente apenas se fizer sentido para você:"
+    echo
     echo "sudo apt clean"
     echo "sudo journalctl --vacuum-time=7d"
     echo "sudo apt install trash-cli"
@@ -69,14 +91,15 @@ mostrar_comandos() {
 }
 
 menu() {
-    echo
-    echo "===== Ubuntu Checkup ====="
-    echo "a) Mostrar uso de RAM, swap e disco"
-    echo "b) Listar 5 processos que mais usam memória"
-    echo "c) Calcular espaço liberável (cache apt, journal, lixeira)"
-    echo "d) Mostrar comandos de limpeza sugeridos"
-    echo "e) Sair"
-    echo -n "Escolha uma opção: "
+    printf '\n%s╭──────────────────────────────────────────╮%s\n' "$VERDE" "$RESET"
+    printf '%s│              UBUNTU CHECKUP              │%s\n' "$VERDE" "$RESET"
+    printf '%s╰──────────────────────────────────────────╯%s\n\n' "$VERDE" "$RESET"
+    printf '  %s[a]%s  Uso de RAM, swap e disco\n\n' "$VERDE" "$RESET"
+    printf '  %s[b]%s  Processos que mais usam memória\n\n' "$VERDE" "$RESET"
+    printf '  %s[c]%s  Estimativa de espaço liberável\n\n' "$VERDE" "$RESET"
+    printf '  %s[d]%s  Comandos de limpeza sugeridos\n\n' "$VERDE" "$RESET"
+    printf '  %s[e]%s  Sair\n\n' "$VERDE" "$RESET"
+    printf '  Escolha uma opção: '
 }
 
 # --- Loop principal ---
@@ -89,7 +112,7 @@ while true; do
     opcao="${opcao,,}"
 
     case "$opcao" in
-        a) mostrar_uso ;; 
+        a) mostrar_uso ;;
         b) mostrar_processos ;;
         c) mostrar_liberavel ;;
         d) mostrar_comandos ;;
